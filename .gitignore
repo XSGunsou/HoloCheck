@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.bak
+.DS_Store
+Thumbs.db
+audio/*.py
+audio/*.txt
+audio/【*
