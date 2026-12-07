@@ -721,6 +721,13 @@
 
   function guessSong(v) {
     var r = R;
+    if (r.song.ambiguous && M.matches(v, r.song.ambiguous.map(M.norm), { typo: CFG.typoTolerance })) {
+      els.input.value = '';
+      els.input.placeholder = 'Which one...?';
+      setFeedback('Which one...?', 'bad');
+      wrongFx();
+      return;
+    }
     if (M.matches(v, r.song._cands, { typo: CFG.typoTolerance, partial: true })) {
       r.songOK = true; G.songHits++;
       award('song', CFG.scoring.songBonus || 0);
@@ -841,7 +848,7 @@
         allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share',
         allowfullscreen: true,
         title: (song.title.en || song.title.jp) + ' — YouTube',
-        src: 'https://www.youtube.com/embed/' + encodeURIComponent(song.youtube) + '?rel=0'
+        src: 'https://www.youtube.com/embed/' + encodeURIComponent(song.youtube) + '?autoplay=1&rel=0'
       }));
       els.rvYtLink.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(song.youtube);
       els.rvYtWrap.hidden = false;

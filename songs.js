@@ -42,7 +42,7 @@ window.QUIZ_SONGS = [
   { id: "suisei-002", singer: "suisei", title: { en: "Kakusei", jp: "覚醒" }, aliases: ["Awakening"], original: "Superfly", youtube: "dPTeBvVJ_xY", file: "audio/suisei-002.mp3" },
   { id: "sora-006", singer: "sora", title: { en: "Alien Alien", jp: "エイリアンエイリアン" }, aliases: ["Eirian Eirian"], original: "Nayutalien", youtube: "NT6Pf28eCgQ", file: "audio/sora-006.mp3" },
   { id: "kanata-001", singer: "kanata", title: { en: "Soran Bushi", jp: "ソーラン節" }, original: "Japanese Folk Song", youtube: "b3jcNR2_PF4", file: "audio/kanata-001.mp3" },
-  { id: "miko-001", singer: "miko", title: { en: "Ai Kotoba III", jp: "愛言葉Ⅲ" }, aliases: ["Love Words III", "Aikotoba 3", "Ai Kotoba 3"], original: "DECO*27", youtube: "IZWuK1ljlS0", file: "audio/miko-001.mp3" },
+  { id: "miko-001", singer: "miko", title: { en: "Ai Kotoba III", jp: "愛言葉Ⅲ" }, aliases: ["Love Words III", "Love Words 3", "Aikotoba 3", "Ai Kotoba 3", "愛言葉3"], ambiguous: ["Ai Kotoba", "Aikotoba", "愛言葉", "Love Words"], original: "DECO*27", youtube: "IZWuK1ljlS0", file: "audio/miko-001.mp3" },
   { id: "shion-002", singer: "shion", extraSingers: ["okayu"], title: { en: "Mrs. Pumpkin's Comical Dream", jp: "Mrs.Pumpkinの滑稽な夢" }, aliases: ["Mrs. Pumpkin no Kokkei na Yume"], original: "Hachi", youtube: "OtpqIXEkMQA", file: "audio/shion-002.mp3", start: 48 },
   { id: "korone-001", singer: "korone", title: { en: "Sweet Magic", jp: "スイートマジック" }, aliases: ["Suito Majikku"], original: "Junky", youtube: "OGYu6Kj3bL0", file: "audio/korone-001.mp3" },
   { id: "shion-003", singer: "shion", title: { en: "Otome Dissection", jp: "乙女解剖" }, aliases: ["Otome Kaibou"], original: "DECO*27", youtube: "5X8WDBEc_PE", file: "audio/shion-003.mp3" },

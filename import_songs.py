@@ -28,7 +28,7 @@ CSV_PATH = ROOT / "songs_review.csv"
 SONGS_JS = ROOT / "songs.js"
 SINGERS_JS = ROOT / "singers.js"
 EXTS = {".mp3", ".m4a", ".ogg", ".wav", ".webm", ".aac"}
-FIELDS = ["file", "original_name", "singer", "extra_singers", "feat", "title_en", "title_jp", "original", "aliases", "youtube", "start", "include", "note"]
+FIELDS = ["file", "original_name", "singer", "extra_singers", "feat", "title_en", "title_jp", "original", "aliases", "ambiguous", "youtube", "start", "include", "note"]
 
 
 # ---------- text helpers ----------
@@ -232,7 +232,7 @@ def scan():
             "feat": "",
             "title_en": "" if has_cjk(title) else title,
             "title_jp": title if has_cjk(title) else "",
-            "original": original, "aliases": "", "youtube": "", "start": "",
+            "original": original, "aliases": "", "ambiguous": "", "youtube": "", "start": "",
             "include": "y" if found and title else "n",
             "note": "; ".join(note),
         }
@@ -314,6 +314,10 @@ def apply():
             al_list = [a.strip() for a in r["aliases"].split(";") if a.strip()]
             if al_list:
                 parts.append(f"aliases: {js(al_list)}")
+        if r["ambiguous"].strip():
+            am_list = [a.strip() for a in r["ambiguous"].split(";") if a.strip()]
+            if am_list:
+                parts.append(f"ambiguous: {js(am_list)}")
         if r["original"].strip():
             parts.append(f"original: {js(r['original'].strip())}")
         yt_raw = r["youtube"].strip()

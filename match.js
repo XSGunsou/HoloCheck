@@ -57,11 +57,15 @@
   }
 
   function foldRomaji(s) {
-    return norm(s)
+    var n = norm(s);
+    var rm = n.match(/^(.*?)(iii|ii)$/);
+    var head = rm ? rm[1] : n;
+    var tail = rm ? rm[2] : '';
+    return head
       .replace(/si/g, 'shi').replace(/ti/g, 'chi').replace(/tu/g, 'tsu').replace(/hu/g, 'fu')
       .replace(/zi/g, 'ji').replace(/sy/g, 'sh').replace(/ty/g, 'ch').replace(/zy/g, 'j')
       .replace(/ou/g, 'o').replace(/oo/g, 'o').replace(/oh/g, 'o')
-      .replace(/aa/g, 'a').replace(/ii/g, 'i').replace(/uu/g, 'u').replace(/ee/g, 'e');
+      .replace(/aa/g, 'a').replace(/ii/g, 'i').replace(/uu/g, 'u').replace(/ee/g, 'e') + tail;
   }
 
   function lev(a, b) {
@@ -126,6 +130,12 @@
     return Array.from(set);
   }
 
+  function trailingVer(s) {
+    var m = String(s || '').match(/(iii|ii|\d+)$/);
+    if (!m) return '';
+    return m[1] === 'iii' ? '3' : (m[1] === 'ii' ? '2' : m[1]);
+  }
+
   /* guess: raw text. cands: normalized candidates.
      opts.typo: allow small typos (default true). opts.partial: accept a long enough piece of a title. */
   function matches(guess, cands, opts) {
@@ -134,8 +144,11 @@
     var g = norm(guess);
     if (!g) return false;
     var gf = /^[a-z0-9]+$/.test(g) ? foldRomaji(g) : g;
+    var vg = trailingVer(g);
     return cands.some(function (c) {
       if (g === c || gf === c) return true;
+      var vc = trailingVer(c);
+      if (vc && vg !== vc) return false;
       if (opts.partial && g.length >= 4 && g.length >= c.length * 0.6 && (c.indexOf(g) !== -1 || c.indexOf(gf) !== -1)) return true;
       if (!typo) return false;
       var t = typoBudget(c.length);
