@@ -1008,27 +1008,225 @@
     statRows.forEach(function (p) {
       stats.appendChild(h('div', null, h('span', { class: 'k', text: p[0] }), h('b', { text: p[1] })));
     });
+    var logItems = [];
     var log = $('#resLog'); log.textContent = '';
     g.log.forEach(function (it) {
       var titleMain = displayTitle(it.song);
       var titleSub = it.song.title.en && it.song.title.jp ? ' (' + it.song.title.jp + ')' : '';
+      var whoShort = songSingersLabel(it.song, true);
+      var songCheck = (!isProg(mode) && it.songOK) ? ' ✓' : '';
+      logItems.push({ ok: !!it.singerOK, text: titleMain + titleSub + ' · ' + whoShort + songCheck, pts: '+' + it.pts });
       log.appendChild(h('li', null,
         h('span', { class: 'mark' + (it.singerOK ? ' ok' : ''), 'aria-label': it.singerOK ? 'Correct' : 'Missed', text: it.singerOK ? '✓' : '×' }),
-        h('span', { class: 't' }, h('b', { text: titleMain }), titleSub, ' · ', songSingersLabel(it.song, true), (!isProg(mode) && it.songOK) ? ' ✓' : ''),
+        h('span', { class: 't' }, h('b', { text: titleMain }), titleSub, ' · ', whoShort, songCheck),
         h('span', { class: 'p', text: '+' + it.pts })));
     });
     $('#shareMsg').textContent = '';
     var brand = CFG.title || 'HoloCheck';
+    lastResult = {
+      brand: brand,
+      modeLine: mode.name + ' · ' + rounds + ' rounds',
+      title: note ? 'Game stopped' : 'Finished',
+      score: String(g.score),
+      best: note || (isBest ? 'New best score for this mode.' : (best[mode.id] ? 'Best for this mode: ' + best[mode.id] : '')),
+      stats: statRows,
+      log: logItems
+    };
     lastSummary = isProg(mode)
       ? brand + ', ' + mode.name + ': ' + g.score + ' pts. Solved ' + g.singerHits + '/' + rounds + ', best streak ' + g.bestStreak + '.'
       : brand + ', ' + mode.name + ': ' + g.score + ' pts. Singers ' + g.singerHits + '/' + rounds + ', songs ' + g.songHits + '/' + rounds + ', best streak ' + g.bestStreak + '.';
     show('results');
   }
   var lastSummary = '';
+  var lastResult = null;
+  function rrect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function wrapLines(ctx, text, maxW) {
+    var out = [], line = '';
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      var next = line + ch;
+      if (line && ctx.measureText(next).width > maxW) {
+        var sp = line.lastIndexOf(' ');
+        if (sp > Math.floor(line.length * 0.45)) {
+          out.push(line.slice(0, sp));
+          line = line.slice(sp + 1) + ch;
+        } else {
+          out.push(line);
+          line = ch === ' ' ? '' : ch;
+        }
+      } else {
+        line = next;
+      }
+    }
+    if (line) out.push(line);
+    return out.length ? out : [''];
+  }
+  function buildResultBlob(res) {
+    return new Promise(function (resolve, reject) {
+      if (!res) return reject(new Error('No results yet'));
+      var cs = getComputedStyle(document.documentElement);
+      var col = function (n, d) { return cs.getPropertyValue(n).trim() || d; };
+      var C = {
+        bg: col('--bg', '#0C1220'), surface: col('--surface', '#151D31'), surface2: col('--surface-2', '#1E2943'),
+        ink: col('--ink', '#EAF0FB'), muted: col('--muted', '#9BAAC6'), line: col('--line', '#27324D'),
+        accent: col('--accent', '#27C7FF'), good: col('--good', '#3DD598'), bad: col('--bad', '#FF7070')
+      };
+      var fDisp = '"Zen Maru Gothic", "Noto Sans JP", system-ui, sans-serif';
+      var fBody = '"Noto Sans JP", system-ui, -apple-system, "Segoe UI", sans-serif';
+      var fMono = '"DM Mono", ui-monospace, Menlo, monospace';
+      var W = 680, pad = 22, cPad = 24, cw = W - pad * 2 - cPad * 2;
+      var scale = 2;
+      var mCanvas = document.createElement('canvas');
+      var mCtx = mCanvas.getContext('2d');
+      mCtx.font = '500 14px ' + fBody;
+      var textW = cw - 24 - 28 - 12 - 58 - 12;
+      var logLayouts = res.log.map(function (it) {
+        var lines = wrapLines(mCtx, it.text, textW);
+        var rh = Math.max(48, lines.length * 20 + 20);
+        return { it: it, lines: lines, h: rh };
+      });
+      var headerH = 26 + 8 + 40 + 6 + 68 + (res.best ? 26 : 6) + 16 + 68 + 18;
+      var logsH = logLayouts.reduce(function (a, b) { return a + b.h + 8; }, 0);
+      var cardH = cPad + headerH + logsH + (res.log.length ? 10 : cPad);
+      var H = pad * 2 + cardH;
+
+      var cv = document.createElement('canvas');
+      cv.width = W * scale;
+      cv.height = H * scale;
+      var ctx = cv.getContext('2d');
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, W, H);
+      rrect(ctx, pad, pad, W - pad * 2, cardH, 16);
+      ctx.fillStyle = C.surface;
+      ctx.fill();
+      ctx.strokeStyle = C.line;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      var x = pad + cPad, y = pad + cPad;
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = C.accent;
+      ctx.font = '700 13px ' + fMono;
+      ctx.fillText(res.brand.toUpperCase(), x, y);
+      var bw = ctx.measureText(res.brand.toUpperCase()).width;
+      ctx.fillStyle = C.muted;
+      ctx.font = '500 12px ' + fMono;
+      var mTxt = res.modeLine.toUpperCase();
+      var mw = ctx.measureText(mTxt).width;
+      ctx.fillText(mTxt, Math.max(x + bw + 12, x + cw - mw), y + 1);
+      y += 26;
+
+      ctx.fillStyle = C.ink;
+      ctx.font = '700 32px ' + fDisp;
+      ctx.fillText(res.title, x, y);
+      y += 44;
+
+      ctx.font = '500 64px ' + fMono;
+      ctx.fillText(res.score, x, y);
+      y += 70;
+
+      if (res.best) {
+        ctx.fillStyle = C.muted;
+        ctx.font = '400 14px ' + fBody;
+        ctx.fillText(res.best, x, y);
+        y += 28;
+      } else {
+        y += 8;
+      }
+
+      var gap = 12, stW = (cw - gap * (res.stats.length - 1)) / Math.max(1, res.stats.length);
+      res.stats.forEach(function (st, idx) {
+        var sx = x + idx * (stW + gap);
+        rrect(ctx, sx, y, stW, 64, 12);
+        ctx.fillStyle = C.surface2;
+        ctx.fill();
+        ctx.fillStyle = C.muted;
+        ctx.font = '700 11px ' + fMono;
+        ctx.fillText(st[0].toUpperCase(), sx + 14, y + 12);
+        ctx.fillStyle = C.ink;
+        ctx.font = '700 21px ' + fDisp;
+        ctx.fillText(st[1], sx + 14, y + 31);
+      });
+      y += 82;
+
+      logLayouts.forEach(function (row) {
+        rrect(ctx, x, y, cw, row.h, 12);
+        ctx.strokeStyle = C.line;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(x + 12 + 14, y + row.h / 2, 14, 0, Math.PI * 2);
+        ctx.fillStyle = row.it.ok ? C.good : C.bad;
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 15px ' + fBody;
+        var mk = row.it.ok ? '✓' : '×';
+        var mkw = ctx.measureText(mk).width;
+        ctx.fillText(mk, x + 26 - mkw / 2, y + row.h / 2 - 9);
+
+        ctx.fillStyle = C.ink;
+        ctx.font = '500 14px ' + fBody;
+        var ty = y + (row.h - row.lines.length * 20) / 2 + 2;
+        row.lines.forEach(function (ln, li) { ctx.fillText(ln, x + 52, ty + li * 20); });
+
+        ctx.font = '500 14px ' + fMono;
+        var pw = ctx.measureText(row.it.pts).width;
+        ctx.fillText(row.it.pts, x + cw - 12 - pw, y + row.h / 2 - 8);
+        y += row.h + 8;
+      });
+
+      cv.toBlob(function (blob) {
+        if (blob) resolve(blob); else reject(new Error('PNG export failed'));
+      }, 'image/png');
+    });
+  }
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = h('a', { href: url, download: filename });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
   $('#againBtn').addEventListener('click', startGame);
   $('#homeBtn').addEventListener('click', function () { show('home'); renderHome(); });
   $('#shareBtn').addEventListener('click', function () {
-    copyText(lastSummary).then(function () { $('#shareMsg').textContent = 'Copied.'; }, function () { $('#shareMsg').textContent = lastSummary; });
+    if (!lastResult) return;
+    var btn = $('#shareBtn');
+    btn.disabled = true;
+    $('#shareMsg').textContent = 'Generating image…';
+    function fallbackDownload() {
+      return buildResultBlob(lastResult).then(function (blob) {
+        downloadBlob(blob, 'holocheck-result.png');
+        $('#shareMsg').textContent = 'Downloaded result image.';
+      }).catch(function () {
+        return copyText(lastSummary).then(function () { $('#shareMsg').textContent = 'Copied text summary.'; }, function () { $('#shareMsg').textContent = lastSummary; });
+      });
+    }
+    var writeOp;
+    try {
+      if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+        writeOp = navigator.clipboard.write([new ClipboardItem({ 'image/png': buildResultBlob(lastResult) })])
+          .then(function () { $('#shareMsg').textContent = 'Copied result image to clipboard.'; })
+          .catch(fallbackDownload);
+      } else {
+        writeOp = fallbackDownload();
+      }
+    } catch (e) {
+      writeOp = fallbackDownload();
+    }
+    Promise.resolve(writeOp).finally(function () { btn.disabled = false; });
   });
 
   /* ---------- library ---------- */
