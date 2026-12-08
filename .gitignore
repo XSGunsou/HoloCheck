@@ -1,8 +1,10 @@
 __pycache__/
 *.pyc
+*.py
+*.csv
 *.bak
 .DS_Store
 Thumbs.db
-audio/*.py
 audio/*.txt
+audio/*.json
 audio/【*

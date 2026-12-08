@@ -44,7 +44,7 @@
   singers.forEach(function (s) { singerById[s.id] = s; });
   var songs = [], badSongs = [];
   (window.QUIZ_SONGS || []).forEach(function (s) {
-    if (!s || !s.id || !s.title || !singerById[s.singer]) { badSongs.push(s); return; }
+    if (!s || !s.id || !s.title || (!singerById[s.singer] && !s.artist)) { badSongs.push(s); return; }
     songs.push(Object.assign({}, s, { _cands: M.songCandidates(s) }));
   });
   var branches = [];
@@ -335,8 +335,14 @@
   function modeById(id) { return CFG.modes.filter(function (m) { return m.id === id; })[0] || CFG.modes[0]; }
   function isProg(m) { return m && m.type === 'progressive'; }
   function displayTitle(song) { return song.title.en || song.title.jp; }
-  function poolFor() {
-    return songs.filter(function (s) { var b = singerById[s.singer].branch; return !b || opts.branches.indexOf(b) >= 0; });
+  function poolFor(mode) {
+    var prog = isProg(mode || modeById(opts.mode));
+    return songs.filter(function (s) {
+      if (s.progressiveOnly && !prog) return false;
+      var sg = singerById[s.singer];
+      var b = s.branch || (sg && sg.branch);
+      return !b || opts.branches.indexOf(b) >= 0;
+    });
   }
 
   function renderHome() {
@@ -391,11 +397,19 @@
     guessRows: $('#guessRows')
   };
   function songSingers(song) {
-    var list = [singerById[song.singer]];
+    var list = [];
+    if (singerById[song.singer]) list.push(singerById[song.singer]);
     (song.extraSingers || []).forEach(function (id) {
       if (singerById[id] && list.indexOf(singerById[id]) < 0) list.push(singerById[id]);
     });
     return list;
+  }
+  function makeGroupAvatar(song) {
+    var av = h('div', { class: 'avatar' });
+    av.style.background = song.artistColor || '#27c6f6';
+    var label = (song.artist || 'H').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'H';
+    av.textContent = label;
+    return av;
   }
   function makeAvatar(sg) {
     var av = h('div', { class: 'avatar' });
@@ -744,8 +758,7 @@
     if (!r || r.phase !== 'prog') return;
     r.guessedIds[picked.id] = true;
     hideSugg(); els.input.value = ''; setFeedback('');
-    var pickedSg = singerById[picked.singer];
-    var label = displayTitle(picked) + ' — ' + pickedSg.en;
+    var label = displayTitle(picked) + ' — ' + songSingersLabel(picked, true);
     if (picked.id === r.song.id) {
       r.guesses[r.stage] = { kind: 'hit', text: label };
       r.singerOK = true; r.songOK = true; r.stageHit = r.stage;
@@ -760,7 +773,9 @@
     var sameSong = M.norm(displayTitle(picked)) === M.norm(displayTitle(r.song));
     var rSingers = songSingers(r.song);
     var pSingers = songSingers(picked);
-    var sameSinger = pSingers.some(function (ps) { return rSingers.indexOf(ps) >= 0; });
+    var sameSinger = rSingers.length && pSingers.length
+      ? pSingers.some(function (ps) { return rSingers.indexOf(ps) >= 0; })
+      : (!!r.song.artist && r.song.artist === picked.artist);
     var clue = sameSong ? 'Same song, wrong singer' : (sameSinger ? 'Right singer, wrong song' : '');
     r.guesses[r.stage] = { kind: 'wrong', text: label, clue: clue };
     sfx('bad');
@@ -813,6 +828,7 @@
   }
 
   function songSingersLabel(song, shortMode) {
+    if (song.artist) return song.artist + (song.feat ? ' ' + song.feat : '');
     var list = songSingers(song);
     var txt;
     if (shortMode && list.length > 2) txt = list[0].en + ' & ' + (list.length - 1) + ' others';
@@ -827,13 +843,15 @@
     who.classList.toggle('many', many);
     var avs = $('#rvAvatars'); avs.textContent = '';
     avs.classList.toggle('many', many);
-    sList.forEach(function (sg) { avs.appendChild(makeAvatar(sg)); });
+    if (sList.length) sList.forEach(function (sg) { avs.appendChild(makeAvatar(sg)); });
+    else avs.appendChild(makeGroupAvatar(song));
     var rvEn = $('#rvEn');
     rvEn.classList.toggle('many', many);
-    rvEn.textContent = many ? sList.length + ' singers: ' + sList.map(function (sg) { return sg.en; }).join(', ') : sList.map(function (sg) { return sg.en; }).join(' & ');
+    rvEn.textContent = song.artist ? song.artist
+      : (many ? sList.length + ' singers: ' + sList.map(function (sg) { return sg.en; }).join(', ') : sList.map(function (sg) { return sg.en; }).join(' & '));
     if (song.feat) rvEn.appendChild(h('span', { class: 'feat', text: song.feat }));
     var jpList = sList.map(function (sg) { return Array.isArray(sg.jp) ? sg.jp.join('') : (sg.jp || ''); }).filter(Boolean);
-    $('#rvJp').textContent = many ? '' : jpList.join(' & ');
+    $('#rvJp').textContent = song.artist ? (song.artistJp || '') : (many ? '' : jpList.join(' & '));
     $('#rvSong').textContent = song.title.en || song.title.jp;
     $('#rvSongJp').textContent = song.title.en && song.title.jp ? song.title.jp : '';
     $('#rvOrig').textContent = song.original ? 'Original: ' + song.original : (song.demo ? 'Demo tone, add your own audio in songs.js' : '');
@@ -975,7 +993,7 @@
       var titleSub = it.song.title.en && it.song.title.jp ? ' (' + it.song.title.jp + ')' : '';
       log.appendChild(h('li', null,
         h('span', { class: 'mark' + (it.singerOK ? ' ok' : ''), 'aria-label': it.singerOK ? 'Correct' : 'Missed', text: it.singerOK ? '✓' : '×' }),
-        h('span', { class: 't' }, h('b', { text: titleMain }), titleSub, ' · ', it.singer.en, (!isProg(mode) && it.songOK) ? ' ✓' : ''),
+        h('span', { class: 't' }, h('b', { text: titleMain }), titleSub, ' · ', songSingersLabel(it.song, true), (!isProg(mode) && it.songOK) ? ' ✓' : ''),
         h('span', { class: 'p', text: '+' + it.pts })));
     });
     $('#shareMsg').textContent = '';
@@ -1002,11 +1020,11 @@
     });
     var activeCount = Object.keys(activeSingers).length;
     $('#libCount').textContent = songs.length + ' songs by ' + activeCount + ' singers (' + singers.length + ' talents in roster)' + (badSongs.length ? ', ' + badSongs.length + ' entries skipped (see browser console)' : '') + (songs.length - withFile ? ', ' + (songs.length - withFile) + ' using demo tones' : '');
-    songs.slice().sort(function (a, b) { return singerById[a.singer].en.localeCompare(singerById[b.singer].en); }).forEach(function (s) {
+    songs.slice().sort(function (a, b) { return songSingersLabel(a).localeCompare(songSingersLabel(b)); }).forEach(function (s) {
       var sg = singerById[s.singer];
       var sNames = songSingersLabel(s, false);
       var st = !s.file ? ['demo tone', ''] : (status && status[s.id]) || ['not checked', ''];
-      var av = makeAvatar(sg);
+      var av = sg ? makeAvatar(sg) : makeGroupAvatar(s);
       list.appendChild(h('li', null, av,
         h('div', { class: 't' },
           h('b', { text: displayTitle(s) }),

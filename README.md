@@ -9,7 +9,13 @@ A Hololive cover song guessing static website. No build step, no server code.
 ## Run it
 Serve the folder from any static host (GitHub Pages, Netlify, Cloudflare Pages, or `python -m http.server`) so audio playback and YouTube embeds work cleanly.
 
-## Add a song
+## Add songs from a YouTube video description
+1. Run `python audio/download_desc_links.py "https://www.youtube.com/watch?v=VIDEO_ID"` (add `--dry-run` to preview without downloading).
+   - Automatically skips songs already in `songs_review.csv` / `songs.js` (by YouTube ID, filename, or `(singer, title)`).
+   - Saves a summary of downloaded, duplicate-skipped, and private/missing/unavailable links to `audio/download_report.txt`.
+2. Run `python import_songs.py` to scan the new MP3s into `songs_review.csv` (YouTube IDs are pre-filled automatically), review/fix any `FIX` rows in `songs_review.csv`, then run `python import_songs.py --apply` to rename the audio files and rebuild `songs.js`.
+
+## Add a single song manually
 1. Put the audio file in `audio/` (mp3, m4a, ogg or wav).
 2. Run `python import_songs.py` to generate/update `songs_review.csv`, edit any titles/artists/YouTube IDs, then run `python import_songs.py --apply` to rename the audio file and update `songs.js`.
 3. Or add an entry directly to `songs.js`:

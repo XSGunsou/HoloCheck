@@ -78,5 +78,6 @@ window.QUIZ_SINGERS = [
   { id: 'iofi',    branch: 'ID', en: 'Airani Iofifteen', jp: ['アイラニ', 'イオフィフティーン'], color: '#16a34a', aliases: ['iofi'] },
   { id: 'ollie',   branch: 'ID', en: 'Kureiji Ollie',    jp: ['クレイジー', 'オリー'], color: '#dc2626' },
   { id: 'risu',    branch: 'ID', en: 'Ayunda Risu',      jp: ['アユンダ', 'リス'],   color: '#d97706' },
-  { id: 'reine',   branch: 'ID', en: 'Pavolia Reine',    jp: ['パヴォリア', 'レイネ'], color: '#0891b2' }
+  { id: 'reine',   branch: 'ID', en: 'Pavolia Reine',    jp: ['パヴォリア', 'レイネ'], color: '#0891b2' },
+  { id: 'anya',    branch: 'ID', en: 'Anya Melfissa',    jp: ['アーニャ', 'メルフィッサ'], color: '#f59e0b' }
 ];

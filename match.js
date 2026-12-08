@@ -170,6 +170,15 @@
         var esg = singerById[eid];
         if (esg) sAliases = sAliases.concat(esg._aliases || singerAliases(esg));
       });
+      if (song.artist) {
+        [song.artist, song.artistJp].concat(song.artistAliases || []).forEach(function (a) {
+          var na = norm(a); if (na) sAliases.push(na);
+          var r = kanaToRomaji(a); if (r) { sAliases.push(r); sAliases.push(foldRomaji(r)); }
+        });
+      }
+      if (song.feat) {
+        var nf = norm(song.feat); if (nf) sAliases.push(nf);
+      }
       var orig = norm(song.original);
       var allFields = titles.concat(sAliases).concat(orig ? [orig] : []);
       var bestRank = 999;
