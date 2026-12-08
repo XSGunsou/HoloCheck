@@ -8,6 +8,9 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.youtube.com">
+<link rel="preconnect" href="https://i.ytimg.com">
+<link rel="preconnect" href="https://s.ytimg.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <style>
 /* Layout concept: a listening booth. One centered column, a big countdown ring over a level meter,
@@ -203,10 +206,12 @@ h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.15;text-wrap:balanc
 .avatars.many .avatar{width:40px;height:40px;font-size:16px}
 .avatar{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:700 28px var(--f-display);color:#fff;flex:none;overflow:hidden;background:var(--surface-2)}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.reveal .scount{font:700 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
 .reveal .en{font:700 24px/1.2 var(--f-display)}
 .reveal .en.many{font-size:16px;line-height:1.4}
 .reveal .en .feat{color:var(--muted);font-weight:500;font-size:17px;margin-left:8px;white-space:nowrap}
 .jp{color:var(--muted)}
+.reveal .jp.many{font-size:14px;line-height:1.45;margin-top:4px}
 .reveal .song > div:nth-child(2){font:700 22px/1.25 var(--f-display)}
 .reveal .song .jp{font-size:15px;margin-top:2px}
 .reveal .song #rvOrig{font-size:14px;margin-top:4px}
@@ -236,7 +241,9 @@ h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.15;text-wrap:balanc
 .libgrid li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
 .libgrid .avatar{width:40px;height:40px;font-size:18px}
 .libgrid .t{overflow-wrap:anywhere}
+.libtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
 .tag{font:500 12px var(--f-mono);padding:2px 10px;border-radius:99px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.tag.acc{color:var(--accent)}
 .tag.ok{color:var(--good)} .tag.bad{color:var(--bad)}
 .howto{margin-top:22px;padding:18px}
 .howto h3{font-size:20px;margin-bottom:8px}
@@ -349,7 +356,7 @@ footer{margin-top:32px;font-size:13px;color:var(--muted);text-align:center}
             <div class="yt-box" id="rvYtBox"></div>
             <a class="yt-link" id="rvYtLink" href="#" target="_blank" rel="noopener">Watch on YouTube ↗</a>
           </div>
-          <div class="who"><div class="avatars" id="rvAvatars"></div><div><div class="en" id="rvEn"></div><div class="jp" id="rvJp"></div></div></div>
+          <div class="who"><div class="avatars" id="rvAvatars"></div><div><div class="scount" id="rvCount" hidden></div><div class="en" id="rvEn"></div><div class="jp" id="rvJp"></div></div></div>
           <div class="song"><span class="k">Song</span><div id="rvSong"></div><div class="jp" id="rvSongJp"></div><div class="muted" id="rvOrig"></div></div>
           <ul class="chips pts" id="rvChips"></ul>
           <div><button type="button" id="nextBtn" class="btn primary">Next round</button></div>

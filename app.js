@@ -293,6 +293,16 @@
     this.playing = false; eqState(false);
     if (typeof onClipStop === 'function') onClipStop();
   };
+  Clip.prototype.release = function () {
+    this.stop();
+    if (this.el) {
+      try {
+        this.el.removeAttribute('src');
+        this.el.load();
+      } catch (e) {}
+      this.el = null;
+    }
+  };
   var onClipStop = null;
 
   /* ---------- timer ring ---------- */
@@ -406,9 +416,14 @@
   }
   function makeGroupAvatar(song) {
     var av = h('div', { class: 'avatar' });
-    av.style.background = song.artistColor || '#27c6f6';
-    var label = (song.artist || 'H').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'H';
-    av.textContent = label;
+    av.style.background = '#ffffff';
+    var img = h('img', { src: 'avatars/hololive.png', alt: song.artist || 'Hololive', loading: 'lazy' });
+    img.addEventListener('error', function () {
+      var label = (song.artist || 'H').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'H';
+      av.style.background = song.artistColor || '#27c6f6';
+      av.textContent = label;
+    });
+    av.appendChild(img);
     return av;
   }
   function makeAvatar(sg) {
@@ -735,7 +750,7 @@
 
   function guessSong(v) {
     var r = R;
-    if (r.song.ambiguous && M.matches(v, r.song.ambiguous.map(M.norm), { typo: CFG.typoTolerance })) {
+    if (r.song.ambiguous && !M.matches(v, r.song._cands, { typo: false }) && M.matches(v, r.song.ambiguous.map(M.norm), { typo: false })) {
       els.input.value = '';
       els.input.placeholder = 'Which one...?';
       setFeedback('Which one...?', 'bad');
@@ -816,7 +831,7 @@
     setFeedback('');
     renderReveal(kind, statusText);
     if (r.song.youtube) {
-      r.clip.stop();
+      r.clip.release();
       els.stage.hidden = true;
       els.controls.hidden = true;
     } else {
@@ -845,31 +860,37 @@
     avs.classList.toggle('many', many);
     if (sList.length) sList.forEach(function (sg) { avs.appendChild(makeAvatar(sg)); });
     else avs.appendChild(makeGroupAvatar(song));
+    var rvCount = $('#rvCount');
+    rvCount.textContent = many ? sList.length + ' singers' : '';
+    rvCount.hidden = !many;
     var rvEn = $('#rvEn');
     rvEn.classList.toggle('many', many);
     rvEn.textContent = song.artist ? song.artist
-      : (many ? sList.length + ' singers: ' + sList.map(function (sg) { return sg.en; }).join(', ') : sList.map(function (sg) { return sg.en; }).join(' & '));
+      : (many ? sList.map(function (sg) { return sg.en; }).join(', ') : sList.map(function (sg) { return sg.en; }).join(' & '));
     if (song.feat) rvEn.appendChild(h('span', { class: 'feat', text: song.feat }));
     var jpList = sList.map(function (sg) { return Array.isArray(sg.jp) ? sg.jp.join('') : (sg.jp || ''); }).filter(Boolean);
-    $('#rvJp').textContent = song.artist ? (song.artistJp || '') : (many ? '' : jpList.join(' & '));
+    var rvJp = $('#rvJp');
+    rvJp.classList.toggle('many', many);
+    rvJp.textContent = song.artist ? (song.artistJp || '') : jpList.join(many ? ', ' : ' & ');
     $('#rvSong').textContent = song.title.en || song.title.jp;
     $('#rvSongJp').textContent = song.title.en && song.title.jp ? song.title.jp : '';
     $('#rvOrig').textContent = song.original ? 'Original: ' + song.original : (song.demo ? 'Demo tone, add your own audio in songs.js' : '');
 
     clearRevealVideo();
+    els.reveal.hidden = false;
     if (song.youtube) {
       els.reveal.classList.add('clean');
       els.rvStatus.textContent = statusText || 'Round complete';
       els.rvStatus.hidden = false;
+      els.rvYtLink.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(song.youtube);
+      els.rvYtWrap.hidden = false;
       els.rvYtBox.appendChild(h('iframe', {
         referrerpolicy: 'strict-origin-when-cross-origin',
         allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share',
         allowfullscreen: true,
         title: (song.title.en || song.title.jp) + ' — YouTube',
-        src: 'https://www.youtube.com/embed/' + encodeURIComponent(song.youtube) + '?autoplay=1&rel=0'
+        src: 'https://www.youtube.com/embed/' + encodeURIComponent(song.youtube) + '?autoplay=1&playsinline=1&iv_load_policy=3&rel=0'
       }));
-      els.rvYtLink.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(song.youtube);
-      els.rvYtWrap.hidden = false;
     }
 
     var chips = $('#rvChips'); chips.textContent = '';
@@ -1025,11 +1046,14 @@
       var sNames = songSingersLabel(s, false);
       var st = !s.file ? ['demo tone', ''] : (status && status[s.id]) || ['not checked', ''];
       var av = sg ? makeAvatar(sg) : makeGroupAvatar(s);
+      var badges = (s.tags || []).slice();
+      if (s.progressiveOnly) badges.push('Progressive only');
       list.appendChild(h('li', null, av,
         h('div', { class: 't' },
           h('b', { text: displayTitle(s) }),
           s.title.en && s.title.jp ? h('div', { class: 'jp', text: s.title.jp }) : null,
-          h('div', { class: 'muted', text: sNames + (s.original ? ' · Original: ' + s.original : '') + (s.file ? ' · ' + s.file : '') })),
+          h('div', { class: 'muted', text: sNames + (s.original ? ' · Original: ' + s.original : '') + (s.file ? ' · ' + s.file : '') }),
+          badges.length ? h('div', { class: 'libtags' }, badges.map(function (tg) { return h('span', { class: 'tag acc', text: tg }); })) : null),
         h('span', { class: 'tag ' + st[1], text: st[0] })));
     });
   }

@@ -148,7 +148,7 @@
     return cands.some(function (c) {
       if (g === c || gf === c) return true;
       var vc = trailingVer(c);
-      if (vc && vg !== vc) return false;
+      if ((vc || vg) && vg !== vc) return false;
       if (opts.partial && g.length >= 4 && g.length >= c.length * 0.6 && (c.indexOf(g) !== -1 || c.indexOf(gf) !== -1)) return true;
       if (!typo) return false;
       var t = typoBudget(c.length);
@@ -178,6 +178,9 @@
       }
       if (song.feat) {
         var nf = norm(song.feat); if (nf) sAliases.push(nf);
+      }
+      if (Array.isArray(song.tags)) {
+        song.tags.forEach(function (tg) { var nt = norm(tg); if (nt) sAliases.push(nt); });
       }
       var orig = norm(song.original);
       var allFields = titles.concat(sAliases).concat(orig ? [orig] : []);
